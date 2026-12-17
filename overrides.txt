@@ -1,0 +1,2 @@
+pycares==5.2.1
+lru-dict==1.4.1

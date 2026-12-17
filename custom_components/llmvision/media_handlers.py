@@ -27,6 +27,19 @@ from .const import DOMAIN
 _LOGGER = logging.getLogger(__name__)
 
 
+def _redact_url(url) -> str:
+    """Strip credentials and query strings (e.g. authSig signatures) from a URL
+    before writing it to logs or error messages."""
+    try:
+        parsed = urlparse(str(url))
+        netloc = parsed.hostname or ""
+        if parsed.port:
+            netloc += f":{parsed.port}"
+        return f"{parsed.scheme}://{netloc}{parsed.path}"
+    except Exception:
+        return "<unparseable url>"
+
+
 class MediaProcessor:
     def __init__(self, hass, client):
         self.hass = hass
@@ -228,7 +241,9 @@ class MediaProcessor:
         retries = 0
         entity_prefix = f"Camera {entity_name}: " if entity_name else ""
         while retries < max_retries:
-            _LOGGER.info(f"Fetching {url} (attempt {retries + 1}/{max_retries})")
+            _LOGGER.info(
+                f"Fetching {_redact_url(url)} (attempt {retries + 1}/{max_retries})"
+            )
             try:
                 async with self.session.get(url) as response:
                     if not response.ok:
@@ -627,7 +642,7 @@ class MediaProcessor:
                     video_path = async_sign_path(
                         self.hass, video_path, timedelta(minutes=5)
                     )
-                    _LOGGER.debug(f"signed_path = {video_path}")
+                    _LOGGER.debug(f"signed_path = {_redact_url(video_path)}")
                 else:
                     # Already signed, just use it
                     _LOGGER.debug(f"Already signed {video_path}")
@@ -662,7 +677,7 @@ class MediaProcessor:
                     or os.path.getsize(temp_file_path) == 0
                 ):
                     raise ServiceValidationError(
-                        f"Failed to fetch video from {video_path}"
+                        f"Failed to fetch video from {_redact_url(video_path)}"
                     )
 
                 ffmpeg_cmd = [

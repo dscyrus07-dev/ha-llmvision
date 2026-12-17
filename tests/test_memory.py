@@ -229,3 +229,50 @@ class TestMemoryAdvanced:
         assert len(memory.memory_strings) == 2
         assert len(memory.memory_paths) == 2
         assert memory._system_prompt == "Custom prompt"
+
+    def test_duplicate_images_get_correct_tags(self, mock_hass):
+        """Duplicate images must pair with their own tag, not the first match."""
+        memory = Memory(mock_hass, strings=["First", "Second"], paths=[])
+        memory.memory_images = ["same_b64", "same_b64"]
+
+        result = memory._get_memory_images(memory_type="OpenAI")
+
+        assert result[1]["text"] == "First:"
+        assert result[3]["text"] == "Second:"
+
+    def test_find_memory_entry_no_provider_key(self, mock_hass):
+        """Entries lacking a 'provider' key must not raise KeyError."""
+        entry = Mock()
+        entry.data = {}
+        mock_hass.config_entries.async_entries = Mock(return_value=[entry])
+
+        memory = Memory(mock_hass)
+
+        assert memory.entry is None
+
+    @pytest.mark.asyncio
+    async def test_update_memory_uses_encoded_key(self, mock_hass, mock_config_entry):
+        """Encoded images must persist under CONF_MEMORY_IMAGES_ENCODED."""
+        from custom_components.llmvision.const import CONF_MEMORY_IMAGES_ENCODED
+
+        mock_config_entry.data = {
+            "provider": "Settings",
+            "memory_paths": ["/a.jpg"],
+            "memory_images_encoded": [],
+            "memory_strings": ["a"],
+        }
+        mock_hass.config_entries.async_entries = Mock(
+            return_value=[mock_config_entry]
+        )
+
+        memory = Memory(mock_hass)
+        memory.memory_paths = ["/a.jpg"]
+        memory.memory_images = []
+        memory._encode_images = AsyncMock(return_value=["b64_a"])
+
+        await memory._update_memory()
+
+        mock_hass.config_entries.async_update_entry.assert_called_once()
+        _, kwargs = mock_hass.config_entries.async_update_entry.call_args
+        assert kwargs["data"][CONF_MEMORY_IMAGES_ENCODED] == ["b64_a"]
+        assert "images" not in kwargs["data"]

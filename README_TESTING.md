@@ -294,6 +294,34 @@ def mock_config_entry():
 
 ## Common Issues and Solutions
 
+### Issue: Dependency pins without wheels (Windows / Python 3.14)
+
+**Problem:** `pip install -r requirements-test.txt` fails building `pycares`
+or `lru-dict` — `homeassistant` pins `lru-dict==1.3.0` and the test file pins
+`pycares==4.10.0`, neither of which ships wheels for newer platforms, and
+compiling them needs a C toolchain.
+
+**Solution:** install with [uv](https://docs.astral.sh/uv/) and the checked-in
+`overrides.txt`, which substitutes wheel-equipped versions:
+
+```bash
+pip install uv
+uv pip install --python .venv/Scripts/python.exe \
+    -r requirements-test.txt --override overrides.txt
+```
+
+`overrides.txt` pins `pycares==5.2.1` and `lru-dict==1.4.1`. Keep the original
+pins in `requirements-test.txt` — CI (Ubuntu + Python 3.13) resolves them
+fine.
+
+On Windows the `pytest-homeassistant-custom-component` plugin additionally
+imports `homeassistant.runner`, which needs the Unix-only `fcntl` module.
+The test suite's fixtures do not use that plugin, so disable it:
+
+```bash
+pytest tests/ -p no:homeassistant -m "not integration"
+```
+
 ### Issue: Import Errors
 
 **Problem:** `ModuleNotFoundError: No module named 'custom_components'` or missing test dependencies

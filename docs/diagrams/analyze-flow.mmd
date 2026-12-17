@@ -1,0 +1,22 @@
+sequenceDiagram
+    autonumber
+    participant U as Service call / automation
+    participant M as MediaProcessor
+    participant HA as HA core
+    participant P as Provider
+    participant T as Timeline (SQLite)
+
+    U->>M: add_images(image_entities)
+    loop per entity
+        M->>HA: entity_picture path → sign (5min)
+        M->>HA: _fetch(redacted URL in logs)
+        M->>M: PIL resize → base64 frames
+    end
+    U->>P: vision_request(call, frames, memory)
+    Note over P: system_prompt + memory images<br/>(provider-native payload shape)
+    P->>P: _post(endpoint, headers, data)<br/>timeout/retry → normalized errors
+    P-->>U: response_text
+    opt generate_event
+        U->>P: title_request(→ event title)
+        U->>T: create_event(start,end,title,<br/>desc,key_frame,camera,label)
+    end

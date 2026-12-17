@@ -1,0 +1,30 @@
+flowchart LR
+    subgraph HA["Home Assistant"]
+        SVC[Services<br/>image/video/stream/data analyzer ·<br/>remember · timeline ops]
+        CF[config_flow.py<br/>provider setup + validation]
+        API[api.py<br/>/api/llmvision/timeline/*<br/>requires_auth]
+        CAL[calendar.py<br/>Timeline entity]
+    end
+
+    subgraph Int["custom_components/llmvision"]
+        MH[media_handlers.py<br/>sign/fetch/encode<br/>ffmpeg I-frames]
+        MEM[memory.py<br/>reference-image cache<br/>→ config entry]
+        TL[timeline.py<br/>SQLite + migrations<br/>retention + labels]
+        PR[providers.py<br/>11 adapters<br/>_post/retry/error map]
+    end
+
+    subgraph Ext["External"]
+        CAM[(camera entities /<br/>files / media-source /<br/>Frigate)]
+        LLM[(OpenAI · Anthropic ·<br/>Google · AWS · Azure · Groq ·<br/>Ollama · LocalAI · …)]
+        DB[(events.db<br/>hass config dir)]
+    end
+
+    SVC --> MH --> CAM
+    SVC --> MEM
+    MH --> PR
+    MEM --> PR
+    PR --> LLM
+    SVC --> TL --> DB
+    API --> TL
+    CAL --> TL
+    CF -->|validate call| PR
