@@ -39,7 +39,7 @@ class TestTimeline:
         hass.loop = Mock()
         hass.loop.run_in_executor = AsyncMock()
         hass.async_add_executor_job = AsyncMock()
-        hass.async_create_task = lambda coro: None
+        hass.async_create_task = lambda coro: coro.close()
         return hass
 
     @pytest.fixture
@@ -77,7 +77,7 @@ class TestTimeline:
             hass.loop = Mock()
             hass.loop.run_in_executor = AsyncMock()
             hass.async_add_executor_job = AsyncMock()
-            hass.async_create_task = lambda coro: None
+            hass.async_create_task = lambda coro: coro.close()
 
             entry = Mock()
             entry.entry_id = "timeline-entry"

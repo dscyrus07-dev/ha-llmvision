@@ -22,6 +22,13 @@ in [`docs/technical-audit.md`](docs/technical-audit.md).
   `.get(CONF_PROVIDER)` — a `KeyError` on provider-less entries.
 - `memory.py` `__init__`: mutable default args `strings=[], paths=[]` →
   `None` defaults.
+- `manifest.json` requirements: `==` pins → `>=` ranges matching upstream
+  1.7.1 — hassfest rejected `boto3==1.37.1`/`aiofile==3.9.0` as
+  incompatible with current HA constraints (`boto3==1.43.117`,
+  `aiofile>=3.10.1`).
+- `tests/test_timeline.py`: `async_create_task` mocks close the coroutine
+  (`coro.close()`) instead of dropping it — eliminates the four
+  "coroutine was never awaited" CI warnings.
 
 ### Added
 
